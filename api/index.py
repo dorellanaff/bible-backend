@@ -61,4 +61,4 @@ def hello_world():
   return f"Hello {name}!"
 
 def handler(environ, start_response):
-    return app(environ, start_response)4
+    return app(environ, start_response)
