@@ -1,0 +1,51 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Flask instance folder
+instance/
+.env
+*.env
+
+# Virtual environment
+venv/
+ENV/
+env/
+.venv/
+
+# IDEs / Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# MacOS / Linux / Windows
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Migrations (si usas Flask-Migrate y no quieres subirlas)
+migrations/
+
+# Pytest cache
+.pytest_cache/
+
+# Coverage reports
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+.cache
+
+# Jupyter Notebooks checkpoints
+.ipynb_checkpoints/
+
+# SQLite databases (si quieres ignorarlas)
+*.sqlite3
+*.db
+
+# Compiled frontend files (si usas Flask con frontend build)
+dist
