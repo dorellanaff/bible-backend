@@ -42,12 +42,20 @@ def fix_name(name: str) -> str:
   return name.upper().strip()
 
 
-@app.route("/api/bible/<book>/<int:chapter>")
-def get_bible_versicles(book: str, chapter: int):
+@app.route("/api/references/<book>/<int:chapter>")
+def get_bible_references(book: str, chapter: int):
   query_params: dict = request.args
   version = fix_name(name=query_params.get('version', 'RV1960'))
   
-  return bible_use_case.bible_versicles(book=fix_name(name=book), chapter=chapter, version=version)
+  return bible_use_case.bible_verses(book=fix_name(name=book), chapter=chapter, version=version)
+
+
+@app.route("/api/bible/<book>/<int:chapter>")
+def get_bible_verses(book: str, chapter: int):
+  query_params: dict = request.args
+  version = fix_name(name=query_params.get('version', 'RV1960'))
+  
+  return bible_use_case.bible_verses(book=fix_name(name=book), chapter=chapter, version=version)
 
 @app.route("/api/comments/<book>/<int:chapter>")
 def get_bible_comments(book: str, chapter: int):
