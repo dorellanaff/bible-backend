@@ -60,5 +60,5 @@ def hello_world():
   name = os.environ.get("NAME", "World")
   return f"Hello {name}!"
 
-if __name__ == "__main__":
-  app.run(debug=True, host="0.0.0.0", port=int(os.environ.get("PORT", 3000)))
+def handler(environ, start_response):
+    return app(environ, start_response)4
