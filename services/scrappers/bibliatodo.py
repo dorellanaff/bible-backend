@@ -9,9 +9,9 @@ def get_title_verse(soup: BeautifulSoup) -> str:
     element = div_data
     number: int = 1
     
+    print(div_data)
     try:
         for x, child in enumerate(div_data.children):
-            print(x, child)
             if child.name == 'p':
                 # Eliminar el <sup> si existe
                 if child.sup:
@@ -22,6 +22,7 @@ def get_title_verse(soup: BeautifulSoup) -> str:
             
             elif child.name == 'span':
                 # get class
+                print(child)
                 class_ = child.get('class')
                 if class_ and 'refx_tituloSupCap' in class_:
                     continue

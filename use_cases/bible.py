@@ -2,11 +2,13 @@ from services.scrappers.enduring_words import EnduringWords
 from services.scrappers.bibliatodo import BibliaTodo
 from repository.bible import BibleRepository
 from resources.exceptions.custom_exception import NoVersicule
+from services.scrappers.biblegateway import BibleGateway
 
 
 class BibleUseCase:
 
     def __init__(self):
+        self.biblegateway = BibleGateway()
         self.enduringword = EnduringWords()
         self.bibliatodo = BibliaTodo()
         self.bible_repository = BibleRepository()
@@ -21,8 +23,8 @@ class BibleUseCase:
         data: list = []
         chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
-        if len(chapter_data) == 0:
-            verses = self.bibliatodo.get_data(book=book, chapter=chapter, version=version)
+        if True: # len(chapter_data) == 0:
+            verses = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
 
             if len(verses) == 0:
                 raise NoVersicule('No existe el versiculo solicitado')
@@ -45,6 +47,7 @@ class BibleUseCase:
 
         return {
             "book": book,
+            "version": version,
             "abreviacion": book[:3],
             "chapter": [
                 {

@@ -6,6 +6,7 @@ from resources.database import create_database, add_books_table
 from use_cases.bible import BibleUseCase
 from flask import Flask
 from flask_cors import CORS
+from services.scrappers.biblegateway import BibleGateway
 
 app = Flask(__name__)
 
@@ -13,8 +14,6 @@ app = Flask(__name__)
 CORS(app)
 
 
-enduringword = EnduringWords()
-bibliatodo = BibliaTodo()
 bible_use_case = BibleUseCase()
 
 create_database()
