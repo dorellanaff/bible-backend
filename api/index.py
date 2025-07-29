@@ -4,9 +4,14 @@ from services.scrappers.enduring_words import EnduringWords
 from services.scrappers.bibliatodo import BibliaTodo
 from resources.database import create_database
 from use_cases.bible import BibleUseCase
-
+from flask import Flask
+from flask_cors import CORS
 
 app = Flask(__name__)
+
+# Opción 1: Permitir todos los orígenes (para desarrollo)
+CORS(app)
+
 
 enduringword = EnduringWords()
 bibliatodo = BibliaTodo()
