@@ -3,6 +3,23 @@ from bs4 import BeautifulSoup
 from bs4.element import Tag
 import re
 from urllib.parse import quote
+from collections import defaultdict
+
+
+def merge_same_number_and_type(data):
+    merged = defaultdict(lambda: {"text": "", "number": None, "type": ""})
+
+    for item in data:
+        key = (item["number"], item["type"])
+        if merged[key]["text"]:
+            merged[key]["text"] += " " + item["text"]
+        else:
+            merged[key]["text"] = item["text"]
+            merged[key]["number"] = item["number"]
+            merged[key]["type"] = item["type"]
+
+    return list(merged.values())
+
 
 
 def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapter: int) -> tuple[list[dict], int, int]:
@@ -89,6 +106,8 @@ def get_title_verse(soup: BeautifulSoup, chapter: int):
 
     except Exception as e:
         print("Error:", e)
+
+    all_results = merge_same_number_and_type(data=all_results)
 
     return all_results, div_data
 
