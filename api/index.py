@@ -20,6 +20,15 @@ bible_use_case = BibleUseCase()
 create_database()
 import traceback
 
+# handle 404 exceptions
+@app.errorhandler(404)
+def handle_404(e):
+    return jsonify({
+        "error": "Resource not found",
+        "type": "NotFound",
+        "status": 404
+    }), 404
+
 @app.errorhandler(Exception)
 def handle_exception(e):
     traceback.print_exc()  # Solo para debug en consola
@@ -46,6 +55,10 @@ def handle_exception(e):
 def fix_name(name: str) -> str:
   return name.upper().strip()
 
+@app.route("/api/bible/versions")
+def get_bible_versions():
+  versions = bible_use_case.bible_versions()
+  return jsonify(versions)
 
 @app.route("/api/references/<book>/<int:chapter>")
 def get_bible_references(book: str, chapter: int):

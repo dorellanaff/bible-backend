@@ -49,4 +49,5 @@ coverage.xml
 
 # Compiled frontend files (si usas Flask con frontend build)
 dist
-__pycache__/
+
+bible.db
