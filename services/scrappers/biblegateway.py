@@ -53,7 +53,7 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
                 if text.startswith(f'{chapter}'):
                     text = text[len(f'{chapter}'):].strip()
                 results.append({
-                    "type": "versicule",
+                    "type": "verse",
                     "number": int(match.group(1)),
                     "text": text
                 })

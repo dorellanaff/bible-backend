@@ -16,7 +16,7 @@ def get_title_verse(soup: BeautifulSoup) -> str:
                 # Eliminar el <sup> si existe
                 if child.sup:
                     child.sup.decompose()
-                data = { "type": "versicule", "number": number, "text": child.get_text(strip=True) }
+                data = { "type": "verse", "number": number, "text": child.get_text(strip=True) }
                 re.append(data)
                 number += 1
             

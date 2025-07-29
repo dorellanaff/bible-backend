@@ -1,7 +1,7 @@
 from services.scrappers.enduring_words import EnduringWords
 from services.scrappers.bibliatodo import BibliaTodo
 from repository.bible import BibleRepository
-from resources.exceptions.custom_exception import NoVersicule
+from resources.exceptions.custom_exception import NoVerse
 from services.scrappers.biblegateway import BibleGateway
 
 
@@ -27,7 +27,7 @@ class BibleUseCase:
             verses = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
 
             if len(verses) == 0:
-                raise NoVersicule('No existe el versiculo solicitado')
+                raise NoVerse('No existe el versiculo solicitado')
             
             version_id = self.bible_repository.insert_version(
                 name=version, abbreviation=version)
