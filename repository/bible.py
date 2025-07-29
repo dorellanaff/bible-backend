@@ -50,6 +50,16 @@ class BibleRepository:
         ''', (version_id, book, chapter, verse, text))
         conn.commit()
         conn.close()
+
+    def get_bible_books(self):
+        conn = sqlite3.connect("bible.db")
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT id, name, chapters, testament FROM books")
+        books = cursor.fetchall()
+
+        conn.close()
+        return [{"id": b[0], "name": b[1], "chapters": b[2], "testament": b[3]} for b in books]
     
     def get_bible_versions(self):
         conn = sqlite3.connect("bible.db")

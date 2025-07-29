@@ -11,6 +11,9 @@ class BibleUseCase:
         self.bibliatodo = BibliaTodo()
         self.bible_repository = BibleRepository()
 
+    def bible_books(self):
+        return self.bible_repository.get_bible_books()
+
     def bible_versions(self):
         return self.bible_repository.get_bible_versions()
 
