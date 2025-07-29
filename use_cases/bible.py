@@ -23,7 +23,7 @@ class BibleUseCase:
         data: list = []
         chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
-        if True: # len(chapter_data) == 0:
+        if len(chapter_data) == 0:
             verses = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
 
             if len(verses) == 0:

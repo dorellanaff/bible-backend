@@ -7,6 +7,7 @@ from use_cases.bible import BibleUseCase
 from flask import Flask
 from flask_cors import CORS
 from services.scrappers.biblegateway import BibleGateway
+import unicodedata
 
 app = Flask(__name__)
 
@@ -53,7 +54,11 @@ def handle_exception(e):
   
 
 def fix_name(name: str) -> str:
-  return name.upper().strip()
+    # Normaliza y elimina tildes
+    name = unicodedata.normalize('NFD', name)
+    name = ''.join(char for char in name if unicodedata.category(char) != 'Mn')
+    return name.upper().strip()
+
 
 @app.route("/api/bible/versions")
 def get_bible_versions():

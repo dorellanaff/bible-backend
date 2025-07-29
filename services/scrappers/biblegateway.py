@@ -2,12 +2,14 @@ import requests
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 import re
+from urllib.parse import quote
 
 
 def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapter: int) -> tuple[list[dict], int, int]:
     results = []
-
+    print(child.name, ' - ', child)
     if child.name == 'h3':
+        print(child)
         for sup in child.find_all('sup'):
             sup.decompose()
 
@@ -15,18 +17,24 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
             if span.find_parent("h3"):
                 match = re.search(rf'-{chapter}-(\d+)', ' '.join(span.get('class', [])))
                 if match:
+                    text = child.get_text(strip=True)
+                    if text.startswith(f'{chapter}'):
+                        text = text[len(f'{chapter}'):].strip()
                     results.append({
                         "type": "title",
                         "number": int(match.group(1)),
-                        "text": child.get_text(strip=True)
+                        "text": text
                     })
                     title_number += 1
                     return results, title_number, verse_number
 
+        text = child.get_text(strip=True)
+        if text.startswith(f'{chapter}'):
+            text = text[len(f'{chapter}'):].strip()
         results.append({
             "type": "title",
             "number": title_number,
-            "text": child.get_text(strip=True)
+            "text": text
         })
         title_number += 1
         return results, title_number, verse_number
@@ -41,10 +49,13 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
 
             match = re.search(rf'-{chapter}-(\d+)', ' '.join(span.get('class', [])))
             if match:
+                text = span.get_text(strip=True)
+                if text.startswith(f'{chapter}'):
+                    text = text[len(f'{chapter}'):].strip()
                 results.append({
                     "type": "versicule",
                     "number": int(match.group(1)),
-                    "text": span.get_text(strip=True)
+                    "text": text
                 })
                 verse_number = int(match.group(1)) + 1
 
@@ -60,7 +71,7 @@ def get_title_verse(soup: BeautifulSoup, chapter: int):
         title_number = 1
         verse_number = 1
 
-        div_data = soup.find_all("div", class_="passage-text")
+        div_data = soup.find_all("div", class_="text-html")
 
         for div in div_data:
             for child in div.children:
@@ -85,7 +96,7 @@ def get_title_verse(soup: BeautifulSoup, chapter: int):
 class BibleGateway:
 
     def __init__(self):
-        self.base_url: str = 'https://www.biblegateway.com/passage/?search={book}%20{chapter}&version={version}'
+        self.base_url: str = 'https://www.biblegateway.com/passage/?search={book} {chapter}&version={version}'
         self.headers = {'User-Agent': 'Mozilla/5.0'}
 
     def get_data(self, chapter: str, book: str, version: str) -> dict:
@@ -96,6 +107,7 @@ class BibleGateway:
         summary: str = ''
 
         url = self.base_url.format(chapter=chapter, book=book, version=version)
+        url = quote(url, safe=":/?=&")
         response = requests.get(url=url, headers=self.headers)
         
         if response.status_code == 200:
