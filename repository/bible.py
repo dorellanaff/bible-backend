@@ -18,10 +18,10 @@ class BibleRepository:
 
     def __init__(self):
         #try:
-        #    references = self.get_verse_references(1, 'APOCALIPSIS', 5, 1)
+        #    references = self.get_verses_by_version('RVR1960')
         #    print('references', references)
-        #except:
-        #    pass
+        #except Exception as e:
+        #    print('Error al obtener referencias:', e)
         pass
 
     def insert_version(self, name, abbreviation):
@@ -131,6 +131,75 @@ class BibleRepository:
 
         conn.close()
         return [{"id": v[0], "name": v[1], "abbreviation": v[2]} for v in versions]
+
+    def get_verses_by_version(self, version_abbr: str) -> list:
+        conn = sqlite3.connect("bible.db")
+        cursor = conn.cursor()
+
+        # Get version_id
+        cursor.execute("SELECT id FROM versions WHERE abbreviation = ?", (version_abbr,))
+        result = cursor.fetchone()
+        if not result:
+            return []
+        version_id = result[0]
+
+        # Get verses and titles and also with cross references
+        cursor.execute('''
+            SELECT v.book, v.chapter, v.verse, v.text, t.title,
+                   r.source_book, r.source_chapter, r.source_verse,
+                   r.target_book, r.target_chapter, r.target_verse
+            FROM verses v
+            LEFT JOIN titles t ON v.version_id = t.version_id 
+                AND v.book = t.book AND v.chapter = t.chapter AND v.verse = t.from_verse
+            LEFT JOIN cross_references r ON v.version_id = r.version_id 
+                AND v.book = r.source_book AND v.chapter = r.source_chapter AND v.verse = r.source_verse
+            WHERE v.version_id = ?
+            ORDER BY v.book, v.chapter, v.verse
+        ''', (version_id,))
+        data = cursor.fetchall()
+        conn.close()
+
+        verses = defaultdict(lambda: defaultdict(lambda: {"text": "", "type": "verse", "references": []}))
+        titles = []
+        for row in data:
+            book, chapter, verse, text, title, source_book, source_chapter, source_verse, target_book, target_chapter, target_verse = row
+
+            if title:
+                titles.append({"book": book, "chapter": chapter, "number": verse, "text": title})
+            else:
+                if verse not in verses[(book, chapter)] or not verses[(book, chapter)][verse]["text"]:
+                    verses[(book, chapter)][verse] = {"text": text, "type": "verse", "references": []}
+
+            if source_book and source_chapter and source_verse and target_book and target_chapter and target_verse:
+                reference = {
+                    "source": f"{source_book} {source_chapter}:{source_verse}",
+                    "target": f"{target_book} {target_chapter}:{target_verse}"
+                }
+                if verse not in verses[(book, chapter)] or not verses[(book, chapter)][verse]["text"]:
+                    verses[(book, chapter)][verse] = {"text": text, "type": "verse", "references": [reference]}
+                else:
+                    verses[(book, chapter)][verse]["references"].append(reference)
+        result = []
+        for (book, chapter), verse_data in verses.items():
+            for verse, data in verse_data.items():
+                entry = {
+                    "book": book,
+                    "chapter": chapter,
+                    "number": verse,
+                    "text": data["text"],
+                    "type": data["type"],
+                    "references": data["references"]
+                }
+                result.append(entry)
+        for title in titles:
+            result.append({
+                "book": title["book"],
+                "chapter": title["chapter"],
+                "number": title["number"],
+                "text": title["text"],
+                "type": "title"
+            })
+        return result
 
     def get_chapter(self, version_abbr, book, chapter):
         conn = sqlite3.connect("bible.db")

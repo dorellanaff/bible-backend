@@ -18,24 +18,28 @@ class BibleUseCase:
 
     def bible_versions(self):
         return self.bible_repository.get_bible_versions()
+    
+    def bible_verses(self, version: str):
+        return self.bible_repository.get_verses_by_version(version_abbr=version)
 
-    def bible_verses(self, book: str, chapter: int, version: str):
+    def bible_verses_references(self, book: str, chapter: int, version: str):
         data: list = []
         chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
         if len(chapter_data) == 0:
+            # print('Guardando versiculo', book, chapter, version)
+
             verses, references = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
 
-            print(references)
+            version_id = self.bible_repository.insert_version(
+                name=version, abbreviation=version)
+
             if len(references) > 0:
                 self.bible_repository.insert_cross_references(references=references, version=version)
 
             if len(verses) == 0:
                 raise NoVerse('No existe el versiculo solicitado')
             
-            version_id = self.bible_repository.insert_version(
-                name=version, abbreviation=version)
-
             for verse in verses:
                 if verse.get('type', '') == 'title':
                     self.bible_repository.insert_title(
@@ -44,10 +48,7 @@ class BibleUseCase:
                     self.bible_repository.insert_verse(
                         version_id, book, chapter, verse.get('number'), verse.get('text'))
 
-            data = verses
-
-        else:
-            data = chapter_data
+            chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
         return {
             "book": book,
@@ -56,7 +57,7 @@ class BibleUseCase:
             "chapter": [
                 {
                     "number": chapter,
-                    "data": data
+                    "data": chapter_data
                 }
             ]
         }

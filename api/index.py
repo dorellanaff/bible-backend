@@ -8,6 +8,7 @@ from flask import Flask
 from flask_cors import CORS
 from services.scrappers.biblegateway import BibleGateway
 import unicodedata
+import traceback
 
 app = Flask(__name__)
 
@@ -19,7 +20,6 @@ bible_use_case = BibleUseCase()
 
 create_database()
 add_books_table()
-import traceback
 
 # handle 404 exceptions
 @app.errorhandler(404)
@@ -59,6 +59,14 @@ def fix_name(name: str) -> str:
     name = ''.join(char for char in name if unicodedata.category(char) != 'Mn')
     return name.upper().strip()
 
+@app.route("/api/bible/")
+def get_bibles_verses():
+    query_params: dict = request.args
+    version = fix_name(name=query_params.get('version', 'RV1960'))
+
+    verses = bible_use_case.bible_verses(version=version)
+
+    return jsonify(verses)
 
 @app.route("/api/bible/versions")
 def get_bible_versions():
@@ -70,20 +78,12 @@ def get_bible_books():
 	books = bible_use_case.bible_books()
 	return jsonify(books)
 
-@app.route("/api/references/<book>/<int:chapter>")
-def get_bible_references(book: str, chapter: int):
-  query_params: dict = request.args
-  version = fix_name(name=query_params.get('version', 'RV1960'))
-  
-  return bible_use_case.bible_verses(book=fix_name(name=book), chapter=chapter, version=version)
-
-
 @app.route("/api/bible/<book>/<int:chapter>")
 def get_bible_verses(book: str, chapter: int):
   query_params: dict = request.args
   version = fix_name(name=query_params.get('version', 'RV1960'))
   
-  return bible_use_case.bible_verses(book=fix_name(name=book), chapter=chapter, version=version)
+  return bible_use_case.bible_verses_references(book=fix_name(name=book), chapter=chapter, version=version)
 
 @app.route("/api/comments/<book>/<int:chapter>")
 def get_bible_comments(book: str, chapter: int):
