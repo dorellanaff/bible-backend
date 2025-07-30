@@ -17,11 +17,11 @@ def parse_ref(reference: str) -> tuple[str, int, int]:
 class BibleRepository:
 
     def __init__(self):
-        try:
-            references = self.get_verse_references(1, 'APOCALIPSIS', 5, 1)
-            print('references', references)
-        except:
-            pass
+        #try:
+        #    references = self.get_verse_references(1, 'APOCALIPSIS', 5, 1)
+        #    print('references', references)
+        #except:
+        #    pass
         pass
 
     def insert_version(self, name, abbreviation):

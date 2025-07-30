@@ -75,8 +75,7 @@ def create_database():
             target_verse INTEGER NOT NULL,
             FOREIGN KEY (version_id) REFERENCES versions(id)
         )
-''')
-
+    ''')
 
     # Titles table
     cursor.execute('''
