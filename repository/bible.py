@@ -1,27 +1,32 @@
 import sqlite3
 import re
+import unicodedata
 from collections import defaultdict
 
 
-def parse_ref(reference: str) -> tuple[str, int, int]:
+def parse_ref(reference: str, book: str) -> tuple[str, int, int]:
     # Ejemplo: "Ezequiel 2:9"
+    print(f"Parsing reference: {reference}")  # Debugging line
     match = re.match(r"(.+?) (\d+):(\d+)", reference)
     if not match:
-        raise ValueError(f"Formato inválido: {reference}")
+        reference = f'{book} {reference}'
+        match = re.match(r"(.+?) (\d+):(\d+)", reference)
+        if not match:
+            raise ValueError(f"Formato inválido: {reference}")
     book = match.group(1).strip()
     chapter = int(match.group(2))
     verse = int(match.group(3))
-    return book, chapter, verse
+    return book, chapter, verse, reference
 
 
 class BibleRepository:
 
     def __init__(self):
-        try:
-            references = self.get_verse_references('RVR1960',1,1,1)
-            print('references', references)
-        except Exception as e:
-            print('Error al obtener referencias:', e)
+        #try:
+        #    references = self.get_verse_references('RVR1960',1,1,1)
+        #    print('references', references)
+        #except Exception as e:
+        #    print('Error al obtener referencias:', e)
         pass
 
     def insert_version(self, name, abbreviation):
@@ -44,6 +49,8 @@ class BibleRepository:
         return version_id
 
     def insert_title(self, version_id, book, chapter, from_verse, title):
+        book = title_case(s=book)
+
         conn = sqlite3.connect("bible.db")
         cursor = conn.cursor()
         cursor.execute('''
@@ -54,6 +61,8 @@ class BibleRepository:
         conn.close()
 
     def insert_verse(self, version_id, book, chapter, verse, text):
+        book = title_case(s=book)
+
         conn = sqlite3.connect("bible.db")
         cursor = conn.cursor()
         cursor.execute('''
@@ -87,22 +96,24 @@ class BibleRepository:
 
         return references
 
-    def insert_cross_references(self, references: list[dict], version: str):
+    def insert_cross_references(self, book: str, references: list[dict], version: str):
         conn = sqlite3.connect("bible.db")
         cursor = conn.cursor()
 
         # Get version id with version_name
         cursor.execute("SELECT id FROM versions WHERE abbreviation = ?", (version,))
         result = cursor.fetchone()
-        print('result', result)
         if not result:
             return []
         version_id = result[0]
 
         for ref in references:
-            source_book, source_chapter, source_verse = parse_ref(ref["source"])
+            source_book, source_chapter, source_verse, ref["source"] = parse_ref(ref["source"], book)
+            source_book = title_case(s=source_book)
+
             for target in ref["targets"]:
-                target_book, target_chapter, target_verse = parse_ref(target)
+                target_book, target_chapter, target_verse, target = parse_ref(target, book)
+                target_book = title_case(s=target_book)
 
                 cursor.execute('''
                     INSERT INTO cross_references (
@@ -114,6 +125,7 @@ class BibleRepository:
                     version_id, source_book, source_chapter, source_verse,
                     target_book, target_chapter, target_verse
                 ))
+                print(f"Inserted cross reference: {source_book} {source_chapter}:{source_verse} -> {target_book} {target_chapter}:{target_verse}")
 
         conn.commit()
         conn.close()
@@ -159,6 +171,9 @@ class BibleRepository:
         titles = []
         for row in data:
             book, chapter, verse, text, title, source_book, source_chapter, source_verse, target_book, target_chapter, target_verse = row
+            book = title_case(s=book)
+            source_book = title_case(s=source_book) if source_book else None
+            target_book = title_case(s=target_book) if target_book else None
 
             if title:
                 titles.append({"book": book, "chapter": chapter, "number": verse, "text": title})
@@ -168,8 +183,8 @@ class BibleRepository:
 
             if source_book and source_chapter and source_verse and target_book and target_chapter and target_verse:
                 reference = {
-                    "source": f"{title_case(s=source_book)} {source_chapter}:{source_verse}",
-                    "target": f"{title_case(s=target_book)} {target_chapter}:{target_verse}"
+                    "source": f"{source_book} {source_chapter}:{source_verse}",
+                    "target": f"{target_book} {target_chapter}:{target_verse}"
                 }
                 if verse not in verses[(book, chapter)] or not verses[(book, chapter)][verse]["text"]:
                     verses[(book, chapter)][verse] = {"text": text, "type": "verse", "references": [reference]}
@@ -270,5 +285,12 @@ class BibleRepository:
         return output
 
 def title_case(s: str) -> str:
-    """Convierte una cadena a formato de título."""
+    """Convierte una cadena a formato de título, sin tildes ni caracteres especiales."""
+    # Normalizar a forma 'NFD' y eliminar los caracteres de acento (diacríticos)
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+    
+    s = s.title().strip()
+    # Remover caracteres especiales y espacios extra, permitir solo letras, números, dos puntos y espacios
+    s = re.sub(r'[^a-zA-Z0-9: ]', '', s)
     return s.title()

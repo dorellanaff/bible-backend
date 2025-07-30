@@ -4,10 +4,13 @@ from bs4.element import Tag
 from urllib.parse import quote
 from collections import defaultdict
 import re
+from repository.bible import title_case
 
 
 def expand_bibleref_range(ref_range: str) -> list[str]:
-    # Ejemplo de entrada: "Ezequiel 2:9-Ezequiel 2:10"
+    ref_range = ref_range.strip()
+
+    # Caso 1: "Levítico 17:10-Levítico 17:14"
     match = re.match(r"(.+?) (\d+):(\d+)-\1 (\d+):(\d+)", ref_range)
     if match:
         book = match.group(1)
@@ -17,14 +20,29 @@ def expand_bibleref_range(ref_range: str) -> list[str]:
         references = []
         for chapter in range(chap_start, chap_end + 1):
             start_verse = verse_start if chapter == chap_start else 1
-            end_verse = verse_end if chapter == chap_end else 150  # Puedes ajustar el máximo real de cada libro
+            end_verse = verse_end if chapter == chap_end else 150  # Reemplaza con número real de versículos si lo tienes
 
             for verse in range(start_verse, end_verse + 1):
                 references.append(f"{book} {chapter}:{verse}")
-
         return references
 
-    # Mismo capítulo, como "Ezequiel 2:9-Ezequiel 2:10"
+    # Caso 2: "Levítico 17:10-17:14" (libro una vez, cambia capítulo)
+    match = re.match(r"(.+?) (\d+):(\d+)-(\d+):(\d+)", ref_range)
+    if match:
+        book = match.group(1)
+        chap_start, verse_start = int(match.group(2)), int(match.group(3))
+        chap_end, verse_end = int(match.group(4)), int(match.group(5))
+
+        references = []
+        for chapter in range(chap_start, chap_end + 1):
+            start_verse = verse_start if chapter == chap_start else 1
+            end_verse = verse_end if chapter == chap_end else 150
+
+            for verse in range(start_verse, end_verse + 1):
+                references.append(f"{book} {chapter}:{verse}")
+        return references
+
+    # Caso 3: "Levítico 17:10-14" (mismo capítulo)
     match = re.match(r"(.+?) (\d+):(\d+)-(\d+)", ref_range)
     if match:
         book = match.group(1)
@@ -34,7 +52,7 @@ def expand_bibleref_range(ref_range: str) -> list[str]:
 
         return [f"{book} {chapter}:{v}" for v in range(verse_start, verse_end + 1)]
 
-    # Referencia única
+    # Caso 4: Referencia única
     return [ref_range.strip()]
 
 
@@ -50,14 +68,15 @@ def get_cross_references(soup: BeautifulSoup) -> list[dict]:
         if not anchors or len(anchors) < 2:
             continue
 
-        source = anchors[0].get_text(strip=True).upper().strip()
+        source = anchors[0].get_text(strip=True)
+        source = title_case(s=source)
 
         targets = []
         for a in anchors[1:]:
             if "crossref-link" in a.get("class", []):
                 ref = a.get("data-bibleref")
                 if ref:
-                    refs = [r.strip().upper().strip() for r in ref.split(",")]
+                    refs = [r for r in ref.split(",")]
                     for r in refs:
                         targets.extend(expand_bibleref_range(r))
         
@@ -127,7 +146,8 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
 
             match = re.search(rf'-{chapter}-(\d+)', ' '.join(span.get('class', [])))
             if match:
-                text = span.get_text(strip=True)
+                text = span.get_text().strip()
+
                 if text.startswith(f'{chapter}'):
                     text = text[len(f'{chapter}'):].strip()
                 results.append({
@@ -142,7 +162,7 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
     return [], title_number, verse_number
 
 
-def get_title_verse(soup: BeautifulSoup, chapter: int):
+def get_title_verse(soup: BeautifulSoup, chapter: int, version: str):
     all_results = []
     all_references = []
 
@@ -150,7 +170,8 @@ def get_title_verse(soup: BeautifulSoup, chapter: int):
         title_number = 1
         verse_number = 1
 
-        all_references = get_cross_references(soup=soup)
+        if version in ['RVR1960']:  # 'NTV', 'NVI', 
+            all_references = get_cross_references(soup=soup)
         div_data = soup.find_all("div", class_="text-html")
 
         for div in div_data:
@@ -194,7 +215,7 @@ class BibleGateway:
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.text, 'html.parser')
-            data, references, element = get_title_verse(soup=soup, chapter=chapter)
+            data, references, element = get_title_verse(soup=soup, chapter=chapter, version=version)
             
         else:
             print(f"Error al acceder a la página: {response.status_code}")

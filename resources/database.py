@@ -1,5 +1,6 @@
 import sqlite3
 import os
+from repository.bible import title_case
 
 
 def create_database():
@@ -70,7 +71,12 @@ def create_database():
             ("3 Juan", 1, "NT"), ("Judas", 1, "NT"), ("Apocalipsis", 22, "NT")
         ]
 
-        cursor.executemany('INSERT INTO books (name, chapters, testament) VALUES (?, ?, ?)', books)
+        for book in books:
+            book_name, chapters, testament = book
+            book_name = title_case(s=book_name)
+            cursor.execute('INSERT INTO books (name, chapters, testament) VALUES (?, ?, ?)', (book_name, chapters, testament))
+
+        #cursor.executemany('INSERT INTO books (name, chapters, testament) VALUES (?, ?, ?)', title_case(s=books))
         conn.commit()
         print("Libros insertados.")
     else:

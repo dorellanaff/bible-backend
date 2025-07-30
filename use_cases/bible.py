@@ -3,6 +3,7 @@ from services.scrappers.bibliatodo import BibliaTodo
 from repository.bible import BibleRepository
 from resources.exceptions.custom_exception import NoVerse
 from services.scrappers.biblegateway import BibleGateway
+from repository.bible import title_case
 
 
 class BibleUseCase:
@@ -24,6 +25,7 @@ class BibleUseCase:
 
     def bible_verses_references(self, book: str, chapter: int, version: str):
         data: list = []
+        book = title_case(s=book)
         chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
         if len(chapter_data) == 0:
@@ -35,7 +37,7 @@ class BibleUseCase:
                 name=version, abbreviation=version)
 
             if len(references) > 0:
-                self.bible_repository.insert_cross_references(references=references, version=version)
+                self.bible_repository.insert_cross_references(book=book, references=references, version=version)
 
             if len(verses) == 0:
                 raise NoVerse('No existe el versiculo solicitado')
@@ -64,6 +66,7 @@ class BibleUseCase:
 
     def bible_references(self, book: str, chapter: int, version: str):
         data: list = []
+        book = title_case(s=book)
 
         references = self.bibliatodo.get_data(book=book, chapter=chapter, version=version)
         
