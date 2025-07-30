@@ -41,7 +41,7 @@ def get_title_verse(soup: BeautifulSoup) -> str:
 class BibliaTodo:
 
     def __init__(self):
-        self.base_concordancia_url: str = 'https://www.bibliatodo.com/concordancia-biblica?s={book}+{chapter}&version=RV1960&ant=tb'
+        self.base_concordancia_url: str = 'https://www.bibliatodo.com/concordancia-biblica?s={book}+{chapter}&version=RVR1960&ant=tb'
         self.base_url: str = 'https://www.bibliatodo.com/concordancia-biblica?s={book}+{chapter}&version={version}'
         self.headers = {'User-Agent': 'Mozilla/5.0'}
 

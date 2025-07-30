@@ -184,8 +184,6 @@ class BibleGateway:
     def get_data(self, chapter: str, book: str, version: str) -> dict:
         data, references = [], []
 
-        version = 'RVR1960' if version == 'RV1960' else version
-
         title: str = ''
         comments: str = ''
         summary: str = ''

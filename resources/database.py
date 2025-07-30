@@ -1,10 +1,40 @@
 import sqlite3
+import os
 
 
-def add_books_table():
-    conn = sqlite3.connect("bible.db")
+def create_database():
+    db_path = os.path.abspath("bible.db")
+    print("Usando base de datos en:", db_path)
+
+    conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
+    # Versions table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            abbreviation TEXT NOT NULL
+        )
+    ''')
+    
+    # Insert default versions if not exists
+    # Insert ['NVI', 'RVR1960']
+    cursor.execute('SELECT COUNT(*) FROM versions')
+    count = cursor.fetchone()[0]
+    
+    if count == 0:
+        versions = [
+            ("Nueva Versión Internacional", "NVI"),
+            ("Reina-Valera 1960", "RVR1960"),
+            ("Nueva Traducción Viviente", "NTV")
+        ]
+        cursor.executemany('INSERT INTO versions (name, abbreviation) VALUES (?, ?)', versions)
+        conn.commit()
+        print("Versiones insertadas.")
+    else:
+        print("La tabla versions ya contiene datos. No se insertó nada.")
+    
     # Crear tabla con columna adicional 'testament'
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS books (
@@ -45,22 +75,6 @@ def add_books_table():
         print("Libros insertados.")
     else:
         print("La tabla books ya contiene datos. No se insertó nada.")
-
-    conn.close()
-
-
-def create_database():
-    conn = sqlite3.connect("bible.db")
-    cursor = conn.cursor()
-
-    # Versions table
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS versions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            abbreviation TEXT NOT NULL
-        )
-    ''')
 
     # Cross references table
     cursor.execute('''

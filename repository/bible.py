@@ -17,11 +17,11 @@ def parse_ref(reference: str) -> tuple[str, int, int]:
 class BibleRepository:
 
     def __init__(self):
-        #try:
-        #    references = self.get_verses_by_version('RVR1960')
-        #    print('references', references)
-        #except Exception as e:
-        #    print('Error al obtener referencias:', e)
+        try:
+            references = self.get_verse_references('RVR1960',1,1,1)
+            print('references', references)
+        except Exception as e:
+            print('Error al obtener referencias:', e)
         pass
 
     def insert_version(self, name, abbreviation):
@@ -33,18 +33,13 @@ class BibleRepository:
             SELECT id FROM versions WHERE name = ? OR abbreviation = ?
         ''', (name, abbreviation))
         row = cursor.fetchone()
+        conn.close()
 
         if row:
             version_id = row[0]
         else:
-            # Insertar si no existe
-            cursor.execute('''
-                INSERT INTO versions (name, abbreviation) VALUES (?, ?)
-            ''', (name, abbreviation))
-            conn.commit()
-            version_id = cursor.lastrowid
-
-        conn.close()
+            # No existe la version
+            raise ValueError(f"Version '{name}' with abbreviation '{abbreviation}' does not exist.")
 
         return version_id
 
@@ -76,7 +71,7 @@ class BibleRepository:
         books = cursor.fetchall()
 
         conn.close()
-        return [{"id": b[0], "name": b[1], "chapters": b[2], "testament": b[3]} for b in books]
+        return [{"id": b[0], "name": title_case(s=b[1]), "chapters": b[2], "testament": b[3]} for b in books]
     
     def get_verse_references(self, version_id, book, chapter, verse):
         conn = sqlite3.connect("bible.db")
@@ -97,8 +92,9 @@ class BibleRepository:
         cursor = conn.cursor()
 
         # Get version id with version_name
-        cursor.execute("SELECT id FROM versions WHERE name = ?", (version,))
+        cursor.execute("SELECT id FROM versions WHERE abbreviation = ?", (version,))
         result = cursor.fetchone()
+        print('result', result)
         if not result:
             return []
         version_id = result[0]
@@ -172,8 +168,8 @@ class BibleRepository:
 
             if source_book and source_chapter and source_verse and target_book and target_chapter and target_verse:
                 reference = {
-                    "source": f"{source_book} {source_chapter}:{source_verse}",
-                    "target": f"{target_book} {target_chapter}:{target_verse}"
+                    "source": f"{title_case(s=source_book)} {source_chapter}:{source_verse}",
+                    "target": f"{title_case(s=target_book)} {target_chapter}:{target_verse}"
                 }
                 if verse not in verses[(book, chapter)] or not verses[(book, chapter)][verse]["text"]:
                     verses[(book, chapter)][verse] = {"text": text, "type": "verse", "references": [reference]}
@@ -231,6 +227,7 @@ class BibleRepository:
         ''', (version_id, book, chapter))
         data = cursor.fetchall()
         conn.close()
+        # print(data)
 
         # Agrupar versículos
         verses_dict = {}
@@ -240,8 +237,8 @@ class BibleRepository:
             reference = None
             if None not in verse[2:]:
                 reference = {
-                    "source": f"{verse[2]} {verse[3]}:{verse[4]}",
-                    "target": f"{verse[5]} {verse[6]}:{verse[7]}"
+                    "source": f"{title_case(s=verse[2])} {verse[3]}:{verse[4]}",
+                    "target": f"{title_case(s=verse[5])} {verse[6]}:{verse[7]}"
                 }
             
             if number not in verses_dict:
@@ -272,4 +269,6 @@ class BibleRepository:
 
         return output
 
-
+def title_case(s: str) -> str:
+    """Convierte una cadena a formato de título."""
+    return s.title()

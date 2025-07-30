@@ -2,7 +2,7 @@ import os
 from flask import Flask, request, jsonify
 from services.scrappers.enduring_words import EnduringWords
 from services.scrappers.bibliatodo import BibliaTodo
-from resources.database import create_database, add_books_table
+from resources.database import create_database
 from use_cases.bible import BibleUseCase
 from flask import Flask
 from flask_cors import CORS
@@ -17,9 +17,8 @@ CORS(app)
 
 
 bible_use_case = BibleUseCase()
-
 create_database()
-add_books_table()
+
 
 # handle 404 exceptions
 @app.errorhandler(404)
@@ -62,7 +61,7 @@ def fix_name(name: str) -> str:
 @app.route("/api/bible/")
 def get_bibles_verses():
     query_params: dict = request.args
-    version = fix_name(name=query_params.get('version', 'RV1960'))
+    version = fix_name(name=query_params.get('version', 'RVR1960'))
 
     verses = bible_use_case.bible_verses(version=version)
 
@@ -81,7 +80,7 @@ def get_bible_books():
 @app.route("/api/bible/<book>/<int:chapter>")
 def get_bible_verses(book: str, chapter: int):
   query_params: dict = request.args
-  version = fix_name(name=query_params.get('version', 'RV1960'))
+  version = fix_name(name=query_params.get('version', 'RVR1960'))
   
   return bible_use_case.bible_verses_references(book=fix_name(name=book), chapter=chapter, version=version)
 
