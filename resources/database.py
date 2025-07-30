@@ -62,6 +62,22 @@ def create_database():
         )
     ''')
 
+    # Cross references table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS cross_references (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            version_id INTEGER NOT NULL,
+            source_book TEXT NOT NULL,
+            source_chapter INTEGER NOT NULL,
+            source_verse INTEGER NOT NULL,
+            target_book TEXT NOT NULL,
+            target_chapter INTEGER NOT NULL,
+            target_verse INTEGER NOT NULL,
+            FOREIGN KEY (version_id) REFERENCES versions(id)
+        )
+''')
+
+
     # Titles table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS titles (

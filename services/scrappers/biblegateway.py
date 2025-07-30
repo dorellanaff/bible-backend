@@ -1,9 +1,72 @@
 import requests
 from bs4 import BeautifulSoup
 from bs4.element import Tag
-import re
 from urllib.parse import quote
 from collections import defaultdict
+import re
+
+
+def expand_bibleref_range(ref_range: str) -> list[str]:
+    # Ejemplo de entrada: "Ezequiel 2:9-Ezequiel 2:10"
+    match = re.match(r"(.+?) (\d+):(\d+)-\1 (\d+):(\d+)", ref_range)
+    if match:
+        book = match.group(1)
+        chap_start, verse_start = int(match.group(2)), int(match.group(3))
+        chap_end, verse_end = int(match.group(4)), int(match.group(5))
+
+        references = []
+        for chapter in range(chap_start, chap_end + 1):
+            start_verse = verse_start if chapter == chap_start else 1
+            end_verse = verse_end if chapter == chap_end else 150  # Puedes ajustar el máximo real de cada libro
+
+            for verse in range(start_verse, end_verse + 1):
+                references.append(f"{book} {chapter}:{verse}")
+
+        return references
+
+    # Mismo capítulo, como "Ezequiel 2:9-Ezequiel 2:10"
+    match = re.match(r"(.+?) (\d+):(\d+)-(\d+)", ref_range)
+    if match:
+        book = match.group(1)
+        chapter = int(match.group(2))
+        verse_start = int(match.group(3))
+        verse_end = int(match.group(4))
+
+        return [f"{book} {chapter}:{v}" for v in range(verse_start, verse_end + 1)]
+
+    # Referencia única
+    return [ref_range.strip()]
+
+
+def get_cross_references(soup: BeautifulSoup) -> list[dict]:
+    crossrefs_div = soup.find("div", class_="crossrefs")
+    references = []
+
+    if not crossrefs_div:
+        return references
+
+    for li in crossrefs_div.find_all("li"):
+        anchors = li.find_all("a")
+        if not anchors or len(anchors) < 2:
+            continue
+
+        source = anchors[0].get_text(strip=True).upper().strip()
+
+        targets = []
+        for a in anchors[1:]:
+            if "crossref-link" in a.get("class", []):
+                ref = a.get("data-bibleref")
+                if ref:
+                    refs = [r.strip().upper().strip() for r in ref.split(",")]
+                    for r in refs:
+                        targets.extend(expand_bibleref_range(r))
+        
+        references.append({
+            "source": source,
+            "targets": targets
+        })
+
+    return references
 
 
 def merge_same_number_and_type(data):
@@ -24,9 +87,7 @@ def merge_same_number_and_type(data):
 
 def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapter: int) -> tuple[list[dict], int, int]:
     results = []
-    print(child.name, ' - ', child)
     if child.name == 'h3':
-        print(child)
         for sup in child.find_all('sup'):
             sup.decompose()
 
@@ -83,11 +144,13 @@ def detect_title_verses(child: Tag, title_number: int, verse_number: int, chapte
 
 def get_title_verse(soup: BeautifulSoup, chapter: int):
     all_results = []
+    all_references = []
 
     try:
         title_number = 1
         verse_number = 1
 
+        all_references = get_cross_references(soup=soup)
         div_data = soup.find_all("div", class_="text-html")
 
         for div in div_data:
@@ -109,7 +172,7 @@ def get_title_verse(soup: BeautifulSoup, chapter: int):
 
     all_results = merge_same_number_and_type(data=all_results)
 
-    return all_results, div_data
+    return all_results, all_references, div_data
 
 
 class BibleGateway:
@@ -119,6 +182,8 @@ class BibleGateway:
         self.headers = {'User-Agent': 'Mozilla/5.0'}
 
     def get_data(self, chapter: str, book: str, version: str) -> dict:
+        data, references = [], []
+
         version = 'RVR1960' if version == 'RV1960' else version
 
         title: str = ''
@@ -131,10 +196,10 @@ class BibleGateway:
         
         if response.status_code == 200:
             soup = BeautifulSoup(response.text, 'html.parser')
-            data, element = get_title_verse(soup=soup, chapter=chapter)
+            data, references, element = get_title_verse(soup=soup, chapter=chapter)
             
         else:
             print(f"Error al acceder a la página: {response.status_code}")
         
-        return data
+        return data, references
 

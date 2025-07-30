@@ -24,7 +24,11 @@ class BibleUseCase:
         chapter_data = self.bible_repository.get_chapter(version_abbr=version, book=book, chapter=chapter)
 
         if len(chapter_data) == 0:
-            verses = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
+            verses, references = self.biblegateway.get_data(book=book, chapter=chapter, version=version)
+
+            print(references)
+            if len(references) > 0:
+                self.bible_repository.insert_cross_references(references=references, version=version)
 
             if len(verses) == 0:
                 raise NoVerse('No existe el versiculo solicitado')
