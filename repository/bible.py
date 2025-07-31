@@ -2,6 +2,7 @@ import sqlite3
 import re
 import unicodedata
 from collections import defaultdict
+from resources.exceptions.custom_exception import NoVerse, VersionNotFound
 
 
 def parse_ref(reference: str, book: str) -> tuple[str, int, int]:
@@ -44,7 +45,7 @@ class BibleRepository:
             version_id = row[0]
         else:
             # No existe la version
-            raise ValueError(f"Version '{name}' with abbreviation '{abbreviation}' does not exist.")
+            raise VersionNotFound(name=name, abbreviation=abbreviation)
 
         return version_id
 

@@ -40,7 +40,7 @@ class BibleUseCase:
                 self.bible_repository.insert_cross_references(book=book, references=references, version=version)
 
             if len(verses) == 0:
-                raise NoVerse('No existe el versiculo solicitado')
+                raise NoVerse()
             
             for verse in verses:
                 if verse.get('type', '') == 'title':
