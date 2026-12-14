@@ -3,8 +3,8 @@ from flask import Flask, request, jsonify
 from services.scrappers.enduring_words import EnduringWords
 from services.scrappers.bibliatodo import BibliaTodo
 from resources.database import create_database
+from resources.rate_limit import initialize_rate_limiter
 from use_cases.bible import BibleUseCase
-from flask import Flask
 from flask_cors import CORS
 from services.scrappers.biblegateway import BibleGateway
 import unicodedata
@@ -12,8 +12,8 @@ import traceback
 
 app = Flask(__name__)
 
-# Opción 1: Permitir todos los orígenes (para desarrollo)
 CORS(app)
+limiter = initialize_rate_limiter(app)
 
 
 bible_use_case = BibleUseCase()
@@ -28,6 +28,7 @@ def handle_404(e):
         "type": "NotFound",
         "status": 404
     }), 404
+
 
 @app.errorhandler(Exception)
 def handle_exception(e):
@@ -59,6 +60,8 @@ def fix_name(name: str) -> str:
     return name.upper().strip()
 
 @app.route("/api/bible/")
+@limiter.limit("5 per minute")
+@limiter.limit("30 per day")
 def get_bibles_verses():
     query_params: dict = request.args
     version = fix_name(name=query_params.get('version', 'RVR1960'))
@@ -78,6 +81,8 @@ def get_bible_books():
 	return jsonify(books)
 
 @app.route("/api/bible/<book>/<int:chapter>")
+@limiter.limit("8 per minute")
+@limiter.limit("100 per day")
 def get_bible_verses(book: str, chapter: int):
   query_params: dict = request.args
   version = fix_name(name=query_params.get('version', 'RVR1960'))
@@ -85,6 +90,8 @@ def get_bible_verses(book: str, chapter: int):
   return bible_use_case.bible_verses_references(book=fix_name(name=book), chapter=chapter, version=version)
 
 @app.route("/api/comments/<book>/<int:chapter>")
+@limiter.limit("3 per minute")
+@limiter.limit("25 per day")
 def get_bible_comments(book: str, chapter: int):
   comments = enduringword.get_comments_data(book=book, chapter=chapter)
   return comments
