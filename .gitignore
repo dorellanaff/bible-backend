@@ -52,3 +52,6 @@ dist
 
 bible.db
 *.pyc
+.neon
+node_modules/
+.env.local

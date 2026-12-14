@@ -1,8 +1,8 @@
-import sqlite3
 import re
 import unicodedata
 from collections import defaultdict
 from resources.exceptions.custom_exception import NoVerse, VersionNotFound
+from resources.db_connection import get_connection
 
 
 def parse_ref(reference: str, book: str) -> tuple[str, int, int]:
@@ -31,7 +31,7 @@ class BibleRepository:
         pass
 
     def insert_version(self, name, abbreviation):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         # Buscar si ya existe por nombre o abreviación
@@ -52,7 +52,7 @@ class BibleRepository:
     def insert_title(self, version_id, book, chapter, from_verse, title):
         book = title_case(s=book)
 
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute('''
             INSERT INTO titles (version_id, book, chapter, from_verse, title)
@@ -64,7 +64,7 @@ class BibleRepository:
     def insert_verse(self, version_id, book, chapter, verse, text):
         book = title_case(s=book)
 
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute('''
             INSERT INTO verses (version_id, book, chapter, verse, text)
@@ -74,7 +74,7 @@ class BibleRepository:
         conn.close()
 
     def get_bible_books(self):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("SELECT id, name, chapters, testament FROM books")
@@ -84,7 +84,7 @@ class BibleRepository:
         return [{"id": b[0], "name": title_case(s=b[1]), "chapters": b[2], "testament": b[3]} for b in books]
     
     def get_verse_references(self, version_id, book, chapter, verse):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute('''
@@ -98,7 +98,7 @@ class BibleRepository:
         return references
 
     def insert_cross_references(self, book: str, references: list[dict], version: str):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         # Get version id with version_name
@@ -132,7 +132,7 @@ class BibleRepository:
         conn.close()
 
     def get_bible_versions(self):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("SELECT id, name, abbreviation FROM versions")
@@ -142,7 +142,7 @@ class BibleRepository:
         return [{"id": v[0], "name": v[1], "abbreviation": v[2]} for v in versions]
 
     def get_verses_by_version(self, version_abbr: str) -> list:
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         # Get version_id
@@ -214,7 +214,7 @@ class BibleRepository:
         return result
 
     def get_chapter(self, version_abbr, book, chapter):
-        conn = sqlite3.connect("bible.db")
+        conn = get_connection()
         cursor = conn.cursor()
 
         # Get version_id

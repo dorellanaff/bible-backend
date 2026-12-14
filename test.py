@@ -1,6 +1,6 @@
-import sqlite3
+from resources.db_connection import get_connection
 
-conn = sqlite3.connect("bible.db")
+conn = get_connection()
 cursor = conn.cursor()
 
 # Get titles for that chapter

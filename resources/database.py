@@ -1,19 +1,15 @@
-import sqlite3
-import os
+from resources.db_connection import get_connection
 from repository.bible import title_case
 
 
 def create_database():
-    db_path = os.path.abspath("bible.db")
-    print("Usando base de datos en:", db_path)
-
-    conn = sqlite3.connect(db_path)
+    conn = get_connection()
     cursor = conn.cursor()
 
     # Versions table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS versions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             name TEXT NOT NULL,
             abbreviation TEXT NOT NULL
         )
@@ -39,7 +35,7 @@ def create_database():
     # Crear tabla con columna adicional 'testament'
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS books (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             name TEXT NOT NULL UNIQUE,
             chapters INTEGER NOT NULL,
             testament TEXT NOT NULL CHECK(testament IN ('AT', 'NT'))
@@ -85,7 +81,7 @@ def create_database():
     # Cross references table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS cross_references (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             version_id INTEGER NOT NULL,
             source_book TEXT NOT NULL,
             source_chapter INTEGER NOT NULL,
@@ -100,7 +96,7 @@ def create_database():
     # Titles table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS titles (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             version_id INTEGER NOT NULL,
             book TEXT NOT NULL,
             chapter INTEGER NOT NULL,
@@ -113,7 +109,7 @@ def create_database():
     # Verses table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS verses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             version_id INTEGER NOT NULL,
             book TEXT NOT NULL,
             chapter INTEGER NOT NULL,
