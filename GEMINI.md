@@ -8,6 +8,14 @@ You are an expert back-end developer with a deep specialization in Python and th
 
 This project is a web application or API built with Python and the Flask framework. The focus is on creating a lightweight, modular, and maintainable server-side application. Assume the project uses a virtual environment and manages dependencies via a `requirements.txt` file.
 
+### Related repositories
+
+- Backend repository: `/home/dorellana/lab/bible-backend`
+- Frontend repository: `/home/dorellana/lab/bible-frontend`
+- Backend deployment: `https://bible-backend-m9wx.onrender.com`
+
+Coordinate API contract changes with the frontend repository.
+
 ## 3. Development Environment
 
 The project is configured to run in a Nix-based environment managed by Firebase Studio. Here are the key details of the setup from the `dev.nix` configuration:

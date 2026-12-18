@@ -7,13 +7,20 @@ from resources.rate_limit import initialize_rate_limiter
 from use_cases.bible import BibleUseCase
 from flask_cors import CORS
 from services.scrappers.biblegateway import BibleGateway
+from api.highlights import highlights_blueprint
 import unicodedata
 import traceback
 
 app = Flask(__name__)
 
-CORS(app)
+frontend_origins = [
+    origin.strip()
+    for origin in os.environ.get("FRONTEND_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+CORS(app, origins=frontend_origins, allow_headers=["Content-Type", "Authorization"])
 limiter = initialize_rate_limiter(app)
+app.register_blueprint(highlights_blueprint)
 
 
 bible_use_case = BibleUseCase()

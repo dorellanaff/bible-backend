@@ -119,5 +119,16 @@ def create_database():
         )
     ''')
 
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS user_highlights (
+            user_id TEXT NOT NULL,
+            highlight_id TEXT NOT NULL,
+            payload JSONB,
+            updated_at TIMESTAMPTZ NOT NULL,
+            deleted_at TIMESTAMPTZ,
+            PRIMARY KEY (user_id, highlight_id)
+        )
+    ''')
+
     conn.commit()
     conn.close()
